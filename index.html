@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Fynance – Finance Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0d0f14;--surface:#161921;--surface2:#1e2230;--border:rgba(255,255,255,0.07);--text:#f0f2f8;--muted:#7a8099;--accent:#c8f264;--accent2:#5b8cff;--income:#c8f264;--expense:#ff6b6b;--radius:16px;--font-display:'DM Serif Display',serif;--font-body:'DM Sans',sans-serif;--shadow:0 4px 40px rgba(0,0,0,0.4);}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:15px;}
+body{font-family:var(--font-body);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+.app{display:flex;height:100vh;overflow:hidden;}
+.sidebar{width:220px;min-width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:28px 0;z-index:10;}
+.sidebar-logo{padding:0 24px 28px;font-family:var(--font-display);font-size:1.6rem;color:var(--accent);letter-spacing:-0.5px;border-bottom:1px solid var(--border);margin-bottom:20px;}
+.sidebar-logo span{color:var(--text);}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 24px;cursor:pointer;font-size:.88rem;color:var(--muted);transition:all .2s;border-left:3px solid transparent;font-weight:500;}
+.nav-item:hover{color:var(--text);background:var(--surface2);}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(200,242,100,0.06);}
+.nav-item svg{width:18px;height:18px;flex-shrink:0;}
+.sidebar-footer{margin-top:auto;padding:20px 16px 0;border-top:1px solid var(--border);}
+.role-selector label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:7px;}
+.role-selector select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 12px;font-family:var(--font-body);font-size:.83rem;cursor:pointer;outline:none;}
+.role-badge{margin-top:8px;display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.8px;padding:4px 10px;border-radius:20px;}
+.role-badge.admin{background:rgba(200,242,100,0.15);color:var(--accent);}
+.role-badge.viewer{background:rgba(91,140,255,0.15);color:var(--accent2);}
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column;}
+.topbar{padding:20px 32px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface);position:sticky;top:0;z-index:5;}
+.topbar-title{font-family:var(--font-display);font-size:1.35rem;}
+.topbar-title span{color:var(--muted);font-size:.85rem;font-family:var(--font-body);font-weight:400;margin-left:10px;}
+.topbar-actions{display:flex;gap:10px;align-items:center;}
+.btn{padding:8px 18px;border-radius:8px;border:none;cursor:pointer;font-family:var(--font-body);font-size:.84rem;font-weight:600;transition:all .2s;display:inline-flex;align-items:center;gap:7px;}
+.btn-primary{background:var(--accent);color:#0d0f14;}
+.btn-primary:hover{background:#d8ff7a;box-shadow:0 0 30px rgba(200,242,100,0.15);}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+.btn-ghost:hover{background:rgba(255,255,255,0.06);}
+.btn-danger{background:rgba(255,107,107,0.12);color:var(--expense);border:1px solid rgba(255,107,107,0.2);padding:5px 10px;font-size:.75rem;}
+.content{padding:28px 32px;flex:1;}
+.section{display:none;}
+.section.active{display:block;animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px 24px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;}
+.card:hover{transform:translateY(-2px);box-shadow:var(--shadow);}
+.card-label{font-size:.72rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:10px;font-weight:600;}
+.card-value{font-family:var(--font-display);font-size:1.85rem;line-height:1;margin-bottom:8px;}
+.card-sub{font-size:.78rem;color:var(--muted);}
+.card-sub .up{color:var(--income);}
+.card-sub .down{color:var(--expense);}
+.card-accent{position:absolute;bottom:0;left:0;right:0;height:3px;}
+.card-icon{position:absolute;top:20px;right:20px;opacity:.13;font-size:2.5rem;}
+.charts-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:24px;}
+.charts-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px 24px;}
+.chart-card-title{font-size:.78rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:600;margin-bottom:18px;}
+.filter-bar{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;align-items:center;}
+.filter-bar input,.filter-bar select{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 14px;font-family:var(--font-body);font-size:.84rem;outline:none;transition:border-color .2s;}
+.filter-bar input:focus,.filter-bar select:focus{border-color:var(--accent);}
+.filter-bar input{flex:1;min-width:180px;}
+.tx-table-wrapper{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.tx-table{width:100%;border-collapse:collapse;}
+.tx-table th{font-size:.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:600;padding:10px 16px;text-align:left;border-bottom:1px solid var(--border);}
+.tx-table td{padding:13px 16px;border-bottom:1px solid var(--border);font-size:.875rem;vertical-align:middle;}
+.tx-table tr:last-child td{border-bottom:none;}
+.tx-table tr:hover td{background:rgba(255,255,255,0.02);}
+.tx-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:.73rem;font-weight:600;}
+.tx-badge.income{background:rgba(200,242,100,0.12);color:var(--income);}
+.tx-badge.expense{background:rgba(255,107,107,0.12);color:var(--expense);}
+.cat-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;}
+.amount-positive{color:var(--income);font-weight:600;}
+.amount-negative{color:var(--expense);font-weight:600;}
+.admin-form{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:24px;display:none;}
+.admin-form.show{display:block;animation:fadeIn .3s ease;}
+.form-title{font-family:var(--font-display);font-size:1.2rem;margin-bottom:18px;}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px;}
+.form-group label{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:6px;font-weight:600;}
+.form-group input,.form-group select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 12px;font-family:var(--font-body);font-size:.875rem;outline:none;transition:border-color .2s;}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent);}
+.insights-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px;}
+.insight-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px 24px;}
+.insight-header{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.insight-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;}
+.insight-title{font-size:.78rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:600;}
+.insight-value{font-family:var(--font-display);font-size:1.4rem;line-height:1;margin-bottom:6px;}
+.insight-desc{font-size:.8rem;color:var(--muted);}
+.cat-bar-item{margin-bottom:11px;}
+.cat-bar-label{display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:5px;}
+.cat-bar-label span:last-child{color:var(--muted);font-size:.78rem;}
+.cat-bar-bg{background:var(--surface2);border-radius:4px;height:6px;overflow:hidden;}
+.cat-bar-fill{height:100%;border-radius:4px;transition:width .8s cubic-bezier(.4,0,.2,1);}
+.toast{position:fixed;bottom:28px;right:28px;z-index:100;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 20px;font-size:.875rem;box-shadow:var(--shadow);transform:translateY(80px);opacity:0;transition:all .3s ease;display:flex;align-items:center;gap:10px;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+.empty{text-align:center;padding:48px 24px;color:var(--muted);}
+.empty p{font-size:.9rem;margin-top:14px;}
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--surface2);border-radius:3px;}
+@media(max-width:900px){.charts-grid,.charts-grid-2{grid-template-columns:1fr;}.sidebar{width:56px;min-width:56px;}.nav-label,.sidebar-logo span,.role-selector label,.role-badge{display:none;}.sidebar-logo{padding:0 16px 28px;}.nav-item{padding:13px;justify-content:center;}.sidebar-footer{padding:12px 8px 0;}.content{padding:20px 16px;}.topbar{padding:16px 20px;}}
+@media(max-width:600px){.cards-grid{grid-template-columns:1fr 1fr;}.topbar-title span{display:none;}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="sidebar-logo">fy<span>nance</span></div>
+  <nav>
+    <div class="nav-item active" onclick="showSection('dashboard',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span class="nav-label">Overview</span>
+    </div>
+    <div class="nav-item" onclick="showSection('transactions',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>
+      <span class="nav-label">Transactions</span>
+    </div>
+    <div class="nav-item" onclick="showSection('insights',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <span class="nav-label">Insights</span>
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="role-selector">
+      <label>Current Role</label>
+      <select id="roleSelect" onchange="changeRole(this.value)">
+        <option value="viewer">Viewer</option>
+        <option value="admin">Admin</option>
+      </select>
+      <div class="role-badge viewer" id="roleBadge">&#9679; Viewer</div>
+    </div>
+  </div>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="pageTitle">Overview <span>April 2026</span></div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" onclick="exportCSV()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export CSV
+      </button>
+      <button class="btn btn-primary" id="addTxBtn" onclick="toggleAddForm()" style="display:none">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Transaction
+      </button>
+    </div>
+  </div>
+  <div class="content">
+    <!-- DASHBOARD -->
+    <div class="section active" id="section-dashboard">
+      <div class="cards-grid" id="summaryCards"></div>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-card-title">Balance Trend &mdash; Last 6 Months</div>
+          <canvas id="trendChart" height="110"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Spending Breakdown</div>
+          <canvas id="donutChart" height="180"></canvas>
+        </div>
+      </div>
+      <div class="charts-grid-2">
+        <div class="chart-card">
+          <div class="chart-card-title">Monthly Income vs Expenses</div>
+          <canvas id="barChart" height="140"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Category Spend Distribution</div>
+          <div id="catBars" style="padding-top:4px"></div>
+        </div>
+      </div>
+    </div>
+    <!-- TRANSACTIONS -->
+    <div class="section" id="section-transactions">
+      <div class="admin-form" id="addForm">
+        <div class="form-title">New Transaction</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Description</label><input type="text" id="f_desc" placeholder="e.g. Netflix"></div>
+          <div class="form-group"><label>Amount (Rs)</label><input type="number" id="f_amt" placeholder="0" min="0"></div>
+          <div class="form-group"><label>Type</label><select id="f_type"><option value="expense">Expense</option><option value="income">Income</option></select></div>
+          <div class="form-group"><label>Category</label><select id="f_cat"><option>Food</option><option>Transport</option><option>Entertainment</option><option>Shopping</option><option>Health</option><option>Utilities</option><option>Salary</option><option>Other</option></select></div>
+          <div class="form-group"><label>Date</label><input type="date" id="f_date"></div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button class="btn btn-primary" onclick="addTransaction()">Save Transaction</button>
+          <button class="btn btn-ghost" onclick="toggleAddForm()">Cancel</button>
+        </div>
+      </div>
+      <div class="filter-bar">
+        <input type="text" id="searchInput" placeholder="Search transactions..." oninput="renderTransactions()">
+        <select id="filterType" onchange="renderTransactions()"><option value="">All Types</option><option value="income">Income</option><option value="expense">Expense</option></select>
+        <select id="filterCat" onchange="renderTransactions()"><option value="">All Categories</option></select>
+        <select id="sortBy" onchange="renderTransactions()"><option value="date-desc">Newest First</option><option value="date-asc">Oldest First</option><option value="amount-desc">Highest Amount</option><option value="amount-asc">Lowest Amount</option></select>
+      </div>
+      <div class="tx-table-wrapper">
+        <table class="tx-table">
+          <thead><tr>
+            <th>Description</th><th>Category</th><th>Date</th><th>Type</th>
+            <th style="text-align:right">Amount</th>
+            <th id="actionsHead" style="display:none"></th>
+          </tr></thead>
+          <tbody id="txBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <!-- INSIGHTS -->
+    <div class="section" id="section-insights">
+      <div class="insights-grid" id="insightsGrid"></div>
+      <div class="charts-grid-2">
+        <div class="chart-card">
+          <div class="chart-card-title">Month-over-Month Expenses</div>
+          <canvas id="momChart" height="150"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Income Sources</div>
+          <canvas id="incomeChart" height="150"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<div class="toast" id="toast"><div class="toast-dot"></div><span id="toastMsg"></span></div>
+<script>
+var COLORS={Food:'#ff9f43',Transport:'#5b8cff',Entertainment:'#a29bfe',Shopping:'#fd79a8',Health:'#00cec9',Utilities:'#fdcb6e',Salary:'#c8f264',Other:'#b2bec3'};
+var DEFAULT_DATA=[
+  {id:1,desc:'Salary - April',amount:85000,type:'income',category:'Salary',date:'2026-04-01'},
+  {id:2,desc:'Freelance Project',amount:18000,type:'income',category:'Other',date:'2026-03-28'},
+  {id:3,desc:'Swiggy Dinner',amount:850,type:'expense',category:'Food',date:'2026-04-01'},
+  {id:4,desc:'Uber Ride',amount:340,type:'expense',category:'Transport',date:'2026-03-31'},
+  {id:5,desc:'Netflix Subscription',amount:649,type:'expense',category:'Entertainment',date:'2026-03-30'},
+  {id:6,desc:'Amazon Purchase',amount:3200,type:'expense',category:'Shopping',date:'2026-03-29'},
+  {id:7,desc:'Gym Membership',amount:1200,type:'expense',category:'Health',date:'2026-03-28'},
+  {id:8,desc:'Electricity Bill',amount:2100,type:'expense',category:'Utilities',date:'2026-03-27'},
+  {id:9,desc:'Zomato Lunch',amount:1200,type:'expense',category:'Food',date:'2026-03-26'},
+  {id:10,desc:'Metro Monthly Pass',amount:500,type:'expense',category:'Transport',date:'2026-03-25'},
+  {id:11,desc:'Salary - March',amount:85000,type:'income',category:'Salary',date:'2026-03-01'},
+  {id:12,desc:'Spotify Premium',amount:119,type:'expense',category:'Entertainment',date:'2026-02-28'},
+  {id:13,desc:'Grocery Shopping',amount:4500,type:'expense',category:'Food',date:'2026-02-25'},
+  {id:14,desc:'Salary - February',amount:85000,type:'income',category:'Salary',date:'2026-02-01'},
+  {id:15,desc:'Hospital Checkup',amount:2800,type:'expense',category:'Health',date:'2026-01-20'},
+  {id:16,desc:'New Headphones',amount:6500,type:'expense',category:'Shopping',date:'2026-01-15'},
+  {id:17,desc:'Salary - January',amount:85000,type:'income',category:'Salary',date:'2026-01-01'},
+  {id:18,desc:'Internet Bill',amount:999,type:'expense',category:'Utilities',date:'2025-12-28'},
+  {id:19,desc:'Year-End Bonus',amount:15000,type:'income',category:'Other',date:'2025-12-20'},
+  {id:20,desc:'Salary - December',amount:85000,type:'income',category:'Salary',date:'2025-12-01'}
+];
+var transactions=JSON.parse(localStorage.getItem('fynance_txns')||'null')||DEFAULT_DATA;
+var role='viewer',charts={},nextId=500;
+var save=function(){localStorage.setItem('fynance_txns',JSON.stringify(transactions));};
+var fmt=function(n){return'Rs '+Math.abs(n).toLocaleString('en-IN');};
+var fmtD=function(d){return new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});};
+function showToast(msg){var t=document.getElementById('toast');document.getElementById('toastMsg').textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2800);}
+function showSection(name,el){
+  document.querySelectorAll('.section').forEach(function(s){s.classList.remove('active');});
+  document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
+  document.getElementById('section-'+name).classList.add('active');
+  el.classList.add('active');
+  var titles={dashboard:'Overview',transactions:'Transactions',insights:'Insights'};
+  document.getElementById('pageTitle').innerHTML=titles[name]+' <span>April 2026</span>';
+  if(name==='transactions')renderTransactions();
+  if(name==='insights')renderInsights();
+}
+function changeRole(val){
+  role=val;
+  var badge=document.getElementById('roleBadge');
+  badge.textContent=val==='admin'?'\u25CF Admin':'\u25CF Viewer';
+  badge.className='role-badge '+val;
+  document.getElementById('addTxBtn').style.display=val==='admin'?'flex':'none';
+  document.getElementById('actionsHead').style.display=val==='admin'?'':'none';
+  if(val==='viewer')document.getElementById('addForm').classList.remove('show');
+  renderTransactions();
+  showToast('Switched to '+val.charAt(0).toUpperCase()+val.slice(1)+' mode');
+}
+function calcSummary(){
+  var income=transactions.filter(function(t){return t.type==='income';}).reduce(function(s,t){return s+t.amount;},0);
+  var expenses=transactions.filter(function(t){return t.type==='expense';}).reduce(function(s,t){return s+t.amount;},0);
+  return{income:income,expenses:expenses,balance:income-expenses,count:transactions.length};
+}
+function renderCards(){
+  var s=calcSummary();
+  var cards=[
+    {label:'Total Balance',value:fmt(s.balance),sub:'Net across all time',color:'#c8f264',icon:'&#128176;',cls:'up'},
+    {label:'Total Income',value:fmt(s.income),sub:'All income recorded',color:'#c8f264',icon:'&#128200;',cls:'up'},
+    {label:'Total Expenses',value:fmt(s.expenses),sub:'All expenses recorded',color:'#ff6b6b',icon:'&#128201;',cls:'down'},
+    {label:'Transactions',value:s.count,sub:'Total records',color:'#5b8cff',icon:'&#128260;',cls:''}
+  ];
+  document.getElementById('summaryCards').innerHTML=cards.map(function(c){return'<div class="card"><div class="card-label">'+c.label+'</div><div class="card-value">'+c.value+'</div><div class="card-sub"><span class="'+c.cls+'">'+c.sub+'</span></div><div class="card-icon">'+c.icon+'</div><div class="card-accent" style="background:'+c.color+'"></div></div>';}).join('');
+}
+function getLast6Months(){
+  var months=[],labels=[];
+  for(var i=5;i>=0;i--){var d=new Date(2026,3-i,1);labels.push(d.toLocaleString('en-IN',{month:'short',year:'2-digit'}));months.push({year:d.getFullYear(),month:d.getMonth()});}
+  return{months:months,labels:labels};
+}
+function renderTrendChart(){
+  var ml=getLast6Months();
+  var data=ml.months.map(function(m){
+    var inc=transactions.filter(function(t){return t.type==='income'&&new Date(t.date).getFullYear()===m.year&&new Date(t.date).getMonth()===m.month;}).reduce(function(s,t){return s+t.amount;},0);
+    var exp=transactions.filter(function(t){return t.type==='expense'&&new Date(t.date).getFullYear()===m.year&&new Date(t.date).getMonth()===m.month;}).reduce(function(s,t){return s+t.amount;},0);
+    return inc-exp;
+  });
+  var ctx=document.getElementById('trendChart').getContext('2d');
+  var grad=ctx.createLinearGradient(0,0,0,220);grad.addColorStop(0,'rgba(200,242,100,0.28)');grad.addColorStop(1,'rgba(200,242,100,0)');
+  if(charts.trend)charts.trend.destroy();
+  charts.trend=new Chart(ctx,{type:'line',data:{labels:ml.labels,datasets:[{label:'Net Balance',data:data,borderColor:'#c8f264',backgroundColor:grad,tension:.4,fill:true,pointBackgroundColor:'#c8f264',pointRadius:4,pointHoverRadius:7,borderWidth:2.5}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(v){return'Rs '+v.raw.toLocaleString('en-IN');}}}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a8099',font:{family:'DM Sans'}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a8099',font:{family:'DM Sans'},callback:function(v){return'Rs '+v.toLocaleString('en-IN');}}}}}});
+}
+function renderDonutChart(){
+  var cats={};transactions.filter(function(t){return t.type==='expense';}).forEach(function(t){cats[t.category]=(cats[t.category]||0)+t.amount;});
+  var labels=Object.keys(cats),data=Object.values(cats);
+  if(charts.donut)charts.donut.destroy();
+  charts.donut=new Chart(document.getElementById('donutChart').getContext('2d'),{type:'doughnut',data:{labels:labels,datasets:[{data:data,backgroundColor:labels.map(function(l){return COLORS[l]||'#888';}),borderColor:'#161921',borderWidth:3,hoverOffset:6}]},options:{responsive:true,cutout:'70%',plugins:{legend:{position:'bottom',labels:{color:'#7a8099',font:{family:'DM Sans',size:11},padding:14,boxWidth:10}},tooltip:{callbacks:{label:function(v){return v.label+': Rs '+v.raw.toLocaleString('en-IN');}}}}}});
+}
+function renderBarChart(){
+  var ml=getLast6Months();
+  var inc=ml.months.map(function(m){return transactions.filter(function(t){return t.type==='income'&&new Date(t.date).getFullYear()===m.year&&new Date(t.date).getMonth()===m.month;}).reduce(function(s,t){return s+t.amount;},0);});
+  var exp=ml.months.map(function(m){return transactions.filter(function(t){return t.type==='expense'&&new Date(t.date).getFullYear()===m.year&&new Date(t.date).getMonth()===m.month;}).reduce(function(s,t){return s+t.amount;},0);});
+  if(charts.bar)charts.bar.destroy();
+  charts.bar=new Chart(document.getElementById('barChart').getContext('2d'),{type:'bar',data:{labels:ml.labels,datasets:[{label:'Income',data:inc,backgroundColor:'rgba(200,242,100,0.7)',borderRadius:5,borderSkipped:false},{label:'Expenses',data:exp,backgroundColor:'rgba(255,107,107,0.7)',borderRadius:5,borderSkipped:false}]},options:{responsive:true,plugins:{legend:{labels:{color:'#7a8099',font:{family:'DM Sans',size:11},boxWidth:10}},tooltip:{callbacks:{label:function(v){return'Rs '+v.raw.toLocaleString('en-IN');}}}},scales:{x:{grid:{display:false},ticks:{color:'#7a8099',font:{family:'DM Sans'}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a8099',font:{family:'DM Sans'},callback:function(v){return'Rs '+v.toLocaleString('en-IN');}}}}}});
+}
+function renderCatBars(){
+  var cats={};transactions.filter(function(t){return t.type==='expense';}).forEach(function(t){cats[t.category]=(cats[t.category]||0)+t.amount;});
+  var max=Math.max.apply(null,Object.values(cats));
+  var sorted=Object.entries(cats).sort(function(a,b){return b[1]-a[1];});
+  document.getElementById('catBars').innerHTML=sorted.map(function(e){var cat=e[0],val=e[1];return'<div class="cat-bar-item"><div class="cat-bar-label"><span><span class="cat-dot" style="background:'+(COLORS[cat]||'#888')+'"></span>'+cat+'</span><span>'+fmt(val)+'</span></div><div class="cat-bar-bg"><div class="cat-bar-fill" style="width:'+(val/max*100).toFixed(1)+'%;background:'+(COLORS[cat]||'#888')+'"></div></div></div>';}).join('');
+}
+function populateCatFilter(){
+  var cats=[...new Set(transactions.map(function(t){return t.category;}))].sort();
+  var sel=document.getElementById('filterCat');var cur=sel.value;
+  sel.innerHTML='<option value="">All Categories</option>'+cats.map(function(c){return'<option value="'+c+'">'+c+'</option>';}).join('');
+  if(cur)sel.value=cur;
+}
+function renderTransactions(){
+  populateCatFilter();
+  var search=document.getElementById('searchInput').value.toLowerCase();
+  var typeF=document.getElementById('filterType').value;
+  var catF=document.getElementById('filterCat').value;
+  var sort=document.getElementById('sortBy').value;
+  var list=transactions.filter(function(t){
+    if(typeF&&t.type!==typeF)return false;
+    if(catF&&t.category!==catF)return false;
+    if(search&&!t.desc.toLowerCase().includes(search)&&!t.category.toLowerCase().includes(search))return false;
+    return true;
+  });
+  var parts=sort.split('-');var sortKey=parts[0],sortDir=parts[1];
+  list.sort(function(a,b){return sortKey==='date'?(sortDir==='desc'?new Date(b.date)-new Date(a.date):new Date(a.date)-new Date(b.date)):(sortDir==='desc'?b.amount-a.amount:a.amount-b.amount);});
+  document.getElementById('actionsHead').style.display=role==='admin'?'':'none';
+  var tbody=document.getElementById('txBody');
+  if(!list.length){tbody.innerHTML='<tr><td colspan="6"><div class="empty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg><p>No transactions match your filters</p></div></td></tr>';return;}
+  tbody.innerHTML=list.map(function(t){return'<tr><td>'+t.desc+'</td><td><span class="cat-dot" style="background:'+(COLORS[t.category]||'#888')+'"></span>'+t.category+'</td><td style="color:var(--muted)">'+fmtD(t.date)+'</td><td><span class="tx-badge '+t.type+'">'+t.type+'</span></td><td style="text-align:right" class="'+(t.type==='income'?'amount-positive':'amount-negative')+'">'+(t.type==='income'?'+':'-')+fmt(t.amount)+'</td>'+(role==='admin'?'<td><button class="btn btn-danger" onclick="deleteTransaction('+t.id+')">Delete</button></td>':'<td></td>')+'</tr>';}).join('');
+}
+function toggleAddForm(){
+  var f=document.getElementById('addForm');f.classList.toggle('show');
+  if(f.classList.contains('show'))document.getElementById('f_date').value=new Date().toISOString().split('T')[0];
+}
+function addTransaction(){
+  var desc=document.getElementById('f_desc').value.trim();
+  var amt=parseFloat(document.getElementById('f_amt').value);
+  var type=document.getElementById('f_type').value;
+  var cat=document.getElementById('f_cat').value;
+  var date=document.getElementById('f_date').value;
+  if(!desc||!amt||!date){showToast('Please fill all fields');return;}
+  transactions.unshift({id:nextId++,desc:desc,amount:amt,type:type,category:cat,date:date});
+  save();renderAll();renderTransactions();
+  document.getElementById('addForm').classList.remove('show');
+  document.getElementById('f_desc').value='';document.getElementById('f_amt').value='';
+  showToast('Transaction added!');
+}
+function deleteTransaction(id){
+  if(!confirm('Delete this transaction?'))return;
+  transactions=transactions.filter(function(t){return t.id!==id;});
+  save();renderAll();renderTransactions();showToast('Transaction deleted');
+}
+function renderInsights(){
+  var s=calcSummary();
+  var cats={};transactions.filter(function(t){return t.type==='expense';}).forEach(function(t){cats[t.category]=(cats[t.category]||0)+t.amount;});
+  var topCat=Object.entries(cats).sort(function(a,b){return b[1]-a[1];})[0];
+  var savingsRate=s.income>0?((s.income-s.expenses)/s.income*100).toFixed(1):0;
+  var expCount=transactions.filter(function(t){return t.type==='expense';}).length;
+  var avgTx=expCount?Math.round(s.expenses/expCount):0;
+  var march=transactions.filter(function(t){return t.type==='expense'&&new Date(t.date).getMonth()===2;}).reduce(function(s,t){return s+t.amount;},0);
+  var april=transactions.filter(function(t){return t.type==='expense'&&new Date(t.date).getMonth()===3;}).reduce(function(s,t){return s+t.amount;},0);
+  var momPct=march>0?((april-march)/march*100).toFixed(1):0;
+  var momDir=momPct>=0?'\u2191':'\u2193';
+  var momColor=momPct>=0?'var(--expense)':'var(--income)';
+  document.getElementById('insightsGrid').innerHTML=[
+    {icon:'&#127942;',bg:'rgba(200,242,100,0.1)',title:'Top Spending Category',value:topCat?topCat[0]:'N/A',desc:topCat?fmt(topCat[1])+' total spent':'No data'},
+    {icon:'&#128161;',bg:'rgba(91,140,255,0.1)',title:'Savings Rate',value:savingsRate+'%',desc:'Of total income saved'},
+    {icon:'&#128202;',bg:'rgba(253,203,110,0.1)',title:'Avg. Expense',value:fmt(avgTx),desc:'Per expense transaction'},
+    {icon:'&#128197;',bg:'rgba(255,107,107,0.1)',title:'MoM Change',value:'<span style="color:'+momColor+'">'+momDir+Math.abs(momPct)+'%</span>',desc:'Mar to Apr expense change'}
+  ].map(function(i){return'<div class="insight-card"><div class="insight-header"><div class="insight-icon" style="background:'+i.bg+'">'+i.icon+'</div><div class="insight-title">'+i.title+'</div></div><div class="insight-value">'+i.value+'</div><div class="insight-desc">'+i.desc+'</div></div>';}).join('');
+  var ml=getLast6Months();
+  var expByMonth=ml.months.map(function(m){return transactions.filter(function(t){return t.type==='expense'&&new Date(t.date).getFullYear()===m.year&&new Date(t.date).getMonth()===m.month;}).reduce(function(s,t){return s+t.amount;},0);});
+  if(charts.mom)charts.mom.destroy();
+  charts.mom=new Chart(document.getElementById('momChart').getContext('2d'),{type:'bar',data:{labels:ml.labels,datasets:[{label:'Expenses',data:expByMonth,backgroundColor:expByMonth.map(function(_,i,a){return i===a.length-1?'rgba(255,107,107,0.9)':'rgba(255,107,107,0.35)';}),borderRadius:5,borderSkipped:false}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:function(v){return'Rs '+v.raw.toLocaleString('en-IN');}}}},scales:{x:{grid:{display:false},ticks:{color:'#7a8099',font:{family:'DM Sans'}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a8099',font:{family:'DM Sans'},callback:function(v){return'Rs '+v.toLocaleString('en-IN');}}}}}});
+  var incSrc={};transactions.filter(function(t){return t.type==='income';}).forEach(function(t){incSrc[t.category]=(incSrc[t.category]||0)+t.amount;});
+  if(charts.inc)charts.inc.destroy();
+  charts.inc=new Chart(document.getElementById('incomeChart').getContext('2d'),{type:'doughnut',data:{labels:Object.keys(incSrc),datasets:[{data:Object.values(incSrc),backgroundColor:Object.keys(incSrc).map(function(l){return COLORS[l]||'#888';}),borderColor:'#161921',borderWidth:3}]},options:{responsive:true,cutout:'65%',plugins:{legend:{position:'bottom',labels:{color:'#7a8099',font:{family:'DM Sans',size:11},boxWidth:10,padding:12}},tooltip:{callbacks:{label:function(v){return v.label+': Rs '+v.raw.toLocaleString('en-IN');}}}}}});
+}
+function exportCSV(){
+  var header='Description,Category,Date,Type,Amount\n';
+  var rows=transactions.map(function(t){return'"'+t.desc+'","'+t.category+'","'+t.date+'","'+t.type+'","'+t.amount+'"';}).join('\n');
+  var blob=new Blob([header+rows],{type:'text/csv'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fynance_transactions.csv';a.click();
+  showToast('CSV exported!');
+}
+function renderAll(){renderCards();renderTrendChart();renderDonutChart();renderBarChart();renderCatBars();}
+window.addEventListener('load',renderAll);
+</script>
+</body>
+</html>
